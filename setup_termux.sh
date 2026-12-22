@@ -19,7 +19,6 @@ if [ ! -d "$HOME/storage/movies" ]; then
 fi
 
 echo "[4/5] Cài đặt gói Python nhẹ (edge-tts, Pillow)..."
-pip install --upgrade pip
 pip install edge-tts
 python -c "import PIL" 2>/dev/null || pip install Pillow
 
