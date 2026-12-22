@@ -1,0 +1,7 @@
+Bạn đang xem một video khung hình ngang 16 chia 9 được tạo tự động hoàn toàn trên điện thoại Android Meizu 21.
+
+Quy trình này kết hợp kịch bản thông minh, giọng đọc tiếng Việt miễn phí bằng Edge TTS, hình ảnh AI hoặc video stock và dựng phim bằng FFmpeg.
+
+Chỉ cần nhập chủ đề hoặc dán kịch bản tiếng Việt như thế này, hệ thống sẽ tự chia cảnh, đồng bộ phụ đề và xuất thẳng file MP4 vào thư viện ảnh.
+
+Bạn cũng có thể thả một file nhạc nền MP3 vào thư mục assets/bgm để video trở nên sống động và chuyên nghiệp hơn.
