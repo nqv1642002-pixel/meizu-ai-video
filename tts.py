@@ -39,13 +39,15 @@ async def _edge_tts_stream(
     voice: str,
     output_path: Path,
     rate: str = "+0%",
+    use_word_boundary: bool = True,
 ) -> List[Dict]:
     import edge_tts
 
     kwargs = {"text": text, "voice": voice, "rate": rate}
-    sig = inspect.signature(edge_tts.Communicate.__init__)
-    if "boundary" in sig.parameters:
-        kwargs["boundary"] = "WordBoundary"
+    if use_word_boundary:
+        sig = inspect.signature(edge_tts.Communicate.__init__)
+        if "boundary" in sig.parameters:
+            kwargs["boundary"] = "WordBoundary"
 
     communicate = edge_tts.Communicate(**kwargs)
     timings: List[Dict] = []
@@ -82,24 +84,31 @@ def synthesize_scene_audio(
     Tạo giọng đọc MP3 cho một cảnh.
     Trả về: (duration_seconds, timings_list, used_fallback)
     """
+    import time
+
     output_path.parent.mkdir(parents=True, exist_ok=True)
     last_err: Exception | None = None
+    backoffs = [0.0, 1.5, 3.0, 5.0]
 
-    for attempt in range(2):
+    for attempt, delay in enumerate(backoffs):
+        if delay > 0:
+            time.sleep(delay)
+        use_wb = attempt < 2
         try:
-            timings = asyncio.run(_edge_tts_stream(text, voice, output_path, rate=rate))
+            timings = asyncio.run(
+                _edge_tts_stream(text, voice, output_path, rate=rate, use_word_boundary=use_wb)
+            )
             if output_path.is_file() and output_path.stat().st_size > 200:
                 duration = get_audio_duration(output_path)
                 return duration, timings, False
         except Exception as exc:  # noqa: BLE001
             last_err = exc
-            if attempt == 0:
-                continue
 
     if allow_offline_fallback:
         words = max(1, len(text.split()))
         est_duration = max(3.5, round(words / 2.7, 2))
         _generate_silent_audio(output_path, est_duration)
+        print(f"  [chi tiết lỗi TTS]: {last_err}")
         return est_duration, [], True
 
     raise RuntimeError(

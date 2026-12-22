@@ -153,13 +153,15 @@ def download_pollinations_image(
     width: int = 1280,
     height: int = 720,
     seed: int = 42,
-    retries: int = 2,
+    retries: int = 1,
 ) -> Path:
-    """Tạo ảnh AI 16:9 miễn phí không cần API key qua Pollinations.ai."""
+    """Tạo ảnh AI 16:9 miễn phí không cần API key qua Pollinations Free API Classic."""
     encoded = urllib.parse.quote(prompt)
+    # Free API Classic giới hạn tối đa khung 768x768; lấy 768x432 (đúng tỉ lệ 16:9) rồi phóng nét lại
+    req_w, req_h = 768, 432
     url = (
         f"https://image.pollinations.ai/prompt/{encoded}"
-        f"?width={width}&height={height}&nologo=true&seed={seed}&model=flux"
+        f"?width={req_w}&height={req_h}&nologo=true&seed={seed}"
     )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     last_err: Exception | None = None
@@ -177,12 +179,19 @@ def download_pollinations_image(
             output_path.write_bytes(data)
             _normalize_image(output_path, width, height)
             return output_path
+        except urllib.error.HTTPError as exc:
+            last_err = exc
+            # 402/401 là giới hạn theo IP (1 ảnh/45s) — dừng retry ngay để không tốn thời gian chờ
+            if exc.code in (401, 402, 429):
+                break
+            if attempt < retries:
+                time.sleep(2.0 * (attempt + 1))
         except Exception as exc:  # noqa: BLE001
             last_err = exc
             if attempt < retries:
                 time.sleep(2.0 * (attempt + 1))
 
-    raise RuntimeError(f"Pollinations lỗi: {last_err}")
+    raise RuntimeError(f"Pollinations lỗi ({last_err})")
 
 
 def download_pexels_media(

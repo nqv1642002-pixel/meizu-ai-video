@@ -124,6 +124,8 @@ def run_pipeline(
     used_silent_fallback = False
 
     for idx, scene in enumerate(scenes, start=1):
+        if idx > 1:
+            time.sleep(0.8)
         log_fn(f"[2/5] Cảnh {idx}/{len(scenes)} — {scene['heading']}")
         audio_path = job_work / f"scene_{idx:02d}.mp3"
         duration, timings, is_fb = synthesize_scene_audio(
